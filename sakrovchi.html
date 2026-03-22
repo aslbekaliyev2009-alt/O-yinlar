@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <title>Cheksiz Sakrovchi O‘yin</title>
+  <style>
+    body {
+      margin: 0;
+      background: #222;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    canvas {
+      background: #333;
+      border: 2px solid #fff;
+    }
+    #score {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Ball: 0</div>
+  <canvas id="game" width="400" height="600"></canvas>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const scoreDisplay = document.getElementById('score');
+
+    let player = { x: 180, y: 500, width: 30, height: 30, dx: 0, dy: 0 };
+    const gravity = 0.5;
+    const jumpPower = -10;
+    const speed = 4;
+
+    let platforms = [];
+    let score = 0;
+
+    function createPlatform(y) {
+      const width = 100;
+      const x = Math.random() * (canvas.width - width);
+      platforms.push({ x: x, y: y, width: width, height: 10 });
+    }
+
+    function initPlatforms() {
+      platforms = [];
+      for (let i = 0; i < 10; i++) {
+        createPlatform(600 - i * 60);
+      }
+    }
+
+    function drawPlayer() {
+      ctx.fillStyle = 'lime';
+      ctx.fillRect(player.x, player.y, player.width, player.height);
+    }
+
+    function drawPlatforms() {
+      ctx.fillStyle = 'brown';
+      platforms.forEach(p => {
+        ctx.fillRect(p.x, p.y, p.width, p.height);
+      });
+    }
+
+    function updatePlayer() {
+      player.dy += gravity;
+      player.x += player.dx;
+      player.y += player.dy;
+
+      // Platform collision
+      platforms.forEach(p => {
+        if (player.x < p.x + p.width &&
+            player.x + player.width > p.x &&
+            player.y + player.height > p.y &&
+            player.y + player.height < p.y + p.height + 10 &&
+            player.dy >= 0) {
+          player.y = p.y - player.height;
+          player.dy = jumpPower;
+          score++;
+          scoreDisplay.textContent = "Ball: " + score;
+        }
+      });
+
+      // Chegaralar
+      if (player.x < 0) player.x = 0;
+      if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+
+      // Agar pastga tushsa
+      if (player.y > canvas.height) {
+        alert("O‘yin tugadi! Ball: " + score);
+        resetGame();
+      }
+    }
+
+    function updatePlatforms() {
+      platforms.forEach(p => p.y += 2);
+      if (platforms[0].y > canvas.height) {
+        platforms.shift();
+        createPlatform(0);
+      }
+    }
+
+    function resetGame() {
+      player.x = 180;
+      player.y = 500;
+      player.dx = 0;
+      player.dy = 0;
+      score = 0;
+      scoreDisplay.textContent = "Ball: 0";
+      initPlatforms();
+    }
+
+    function gameLoop() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      drawPlatforms();
+      drawPlayer();
+      updatePlayer();
+      updatePlatforms();
+      requestAnimationFrame(gameLoop);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') player.dx = -speed;
+      if (e.key === 'ArrowRight') player.dx = speed;
+    });
+
+    document.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') player.dx = 0;
+    });
+
+    initPlatforms();
+    gameLoop();
+  </script>
+</body>
+</html>
